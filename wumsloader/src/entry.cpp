@@ -16,7 +16,7 @@
 #include <cstdint>
 #include <list>
 
-#define VERSION "v0.2.8"
+#define VERSION "v0.2.9"
 
 void CallInitHooksForModule(const std::shared_ptr<ModuleData> &curModule);
 
@@ -86,7 +86,7 @@ void doStart(int argc, char **argv) {
      * Bit 13 - OS relaunch (OSForceFullRelaunch()).
        See more https://wiiubrew.org/wiki/Boot1#PowerFlags */
     if ((bootFlags & 0x00002000) != 0 && argc == WUMS_LOADER_SETUP_MAGIC_WORD) {
-        OSReport("OSForceFullRelaunch detected, skipping WUMS\n", bootFlags);
+        OSReport("OSForceFullRelaunch detected, skipping WUMS\n");
         return;
     }
     init_wut();
@@ -98,7 +98,7 @@ void doStart(int argc, char **argv) {
     // If an allocated rpl was not released properly (e.g. if something else calls OSDynload_Acquire without releasing it)
     // memory gets leaked. Let's clean this up!
     for (auto &addr : gAllocatedAddresses) {
-        DEBUG_FUNCTION_LINE_WARN("Memory allocated by OSDynload was not freed properly, let's clean it up! (%08X)", addr);
+        DEBUG_FUNCTION_LINE_WARN("Memory allocated by OSDynload was not freed properly, let's clean it up! (%p)", addr);
         free((void *) addr);
     }
     gAllocatedAddresses.clear();
@@ -121,8 +121,7 @@ void doStart(int argc, char **argv) {
                 continue;
             }
             DEBUG_FUNCTION_LINE("Loading module %s", modules.GetFilepath(i));
-            auto moduleData = ModuleDataFactory::load(modules.GetFilepath(i));
-            if (moduleData) {
+            if (auto moduleData = ModuleDataFactory::load(modules.GetFilepath(i))) {
                 DEBUG_FUNCTION_LINE("Successfully loaded %s", modules.GetFilepath(i));
                 gLoadedModules.push_back(std::move(moduleData.value()));
             } else {
@@ -138,9 +137,8 @@ void doStart(int argc, char **argv) {
 
         {
             // make sure the plugin backend module is at the end.
-            auto it = std::find_if(gLoadedModules.begin(),
-                                   gLoadedModules.end(),
-                                   [](auto &cur) { return std::string_view(cur->getExportName()) == "homebrew_wupsbackend"; });
+            const auto it = std::ranges::find_if(gLoadedModules,
+                                                 [](auto &cur) { return std::string_view(cur->getExportName()) == "homebrew_wupsbackend"; });
             if (it != gLoadedModules.end()) {
                 auto module = *it;
                 gLoadedModules.erase(it);
@@ -180,9 +178,8 @@ void doStart(int argc, char **argv) {
             }
 
             // move homebrew_basemodule to the front
-            auto it = std::find_if(gLoadedModulesCopy.begin(),
-                                   gLoadedModulesCopy.end(),
-                                   [](auto &cur) { return std::string_view(cur->getExportName()) == "homebrew_basemodule"; });
+            const auto it = std::ranges::find_if(gLoadedModulesCopy,
+                                                 [](auto &cur) { return std::string_view(cur->getExportName()) == "homebrew_basemodule"; });
             if (it != gLoadedModulesCopy.end()) {
                 auto module = *it;
                 gLoadedModulesCopy.erase(it);
@@ -251,6 +248,7 @@ void doStart(int argc, char **argv) {
 }
 
 void CallInitHooksForModule(const std::shared_ptr<ModuleData> &curModule) {
+    CallHook(curModule, WUMS_HOOK_INIT_WUT_THREAD);
     CallHook(curModule, WUMS_HOOK_INIT_WUT_MALLOC);
     CallHook(curModule, WUMS_HOOK_INIT_WUT_NEWLIB);
     CallHook(curModule, WUMS_HOOK_INIT_WUT_STDCPP);
@@ -308,7 +306,7 @@ std::vector<std::shared_ptr<ModuleData>> OrderModulesByDependencies(const std::v
                     OSFatal("Error: module depends on homebrew_wupsbackend, this is not supported");
                 }
                 if (!loadedModulesExportNames.contains(curImportRPL)) {
-                    DEBUG_FUNCTION_LINE_VERBOSE("We can't load the module, because %s is not loaded yet", curImportRPL.begin());
+                    DEBUG_FUNCTION_LINE_VERBOSE("We can't load the module, because %s is not loaded yet", curImportRPL.c_str());
                     canLoad = false;
                     break;
                 }
