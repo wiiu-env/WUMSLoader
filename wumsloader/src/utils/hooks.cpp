@@ -36,7 +36,8 @@ static const char **hook_names = (const char *[]){
 
         "WUMS_HOOK_GET_CUSTOM_RPL_ALLOCATOR",
         "WUMS_HOOK_CLEAR_ALLOCATED_RPL_MEMORY",
-};
+        "WUMS_HOOK_CLEAR_ALLOCATED_RPL_MEMORY",
+        "WUMS_HOOK_INIT_WUT_THREAD"};
 #endif
 
 void CallHook(const std::vector<std::shared_ptr<ModuleData>> &modules, wums_hook_type_t type, bool condition) {
@@ -59,7 +60,9 @@ void CallHook(const std::shared_ptr<ModuleData> &module, wums_hook_type_t type, 
 }
 
 void CallHook(const std::shared_ptr<ModuleData> &module, wums_hook_type_t type) {
+#ifdef DEBUG
     bool foundHook = false;
+#endif
     for (auto &curHook : module->getHookDataList()) {
         auto func_ptr = (uint32_t) curHook->getTarget();
         if (func_ptr == 0) {
@@ -68,7 +71,9 @@ void CallHook(const std::shared_ptr<ModuleData> &module, wums_hook_type_t type) 
         }
 
         if (type == curHook->getType()) {
+#ifdef DEBUG
             foundHook = true;
+#endif
             if ((type == WUMS_HOOK_APPLICATION_STARTS ||
                  type == WUMS_HOOK_APPLICATION_ENDS ||
                  type == WUMS_HOOK_INIT_WUT_MALLOC ||
@@ -88,18 +93,19 @@ void CallHook(const std::shared_ptr<ModuleData> &module, wums_hook_type_t type) 
                  type == WUMS_HOOK_ALL_APPLICATION_STARTS_DONE ||
                  type == WUMS_HOOK_ALL_APPLICATION_ENDS_DONE ||
                  type == WUMS_HOOK_CLEAR_ALLOCATED_RPL_MEMORY ||
-                 type == WUMS_HOOK_ALL_APPLICATION_REQUESTS_EXIT_DONE)) {
-                DEBUG_FUNCTION_LINE("Calling hook of type %s [%d] %d for %s: %08X", hook_names[type], type, curHook->getType(), module->getExportName().c_str(), curHook->getTarget());
+                 type == WUMS_HOOK_ALL_APPLICATION_REQUESTS_EXIT_DONE ||
+                 type == WUMS_HOOK_INIT_WUT_THREAD)) {
+                DEBUG_FUNCTION_LINE("Calling hook of type %s [%d] %d for %s: %p", hook_names[type], type, curHook->getType(), module->getExportName().c_str(), curHook->getTarget());
                 ((void (*)())((uint32_t *) func_ptr))();
                 break;
             } else if (type == WUMS_HOOK_INIT ||
                        type == WUMS_HOOK_RELOCATIONS_DONE) {
-                DEBUG_FUNCTION_LINE("Calling hook of type %s [%d] %d for %s: %08X", hook_names[type], type, curHook->getType(), module->getExportName().c_str(), curHook->getTarget());
+                DEBUG_FUNCTION_LINE("Calling hook of type %s [%d] %d for %s: %p", hook_names[type], type, curHook->getType(), module->getExportName().c_str(), curHook->getTarget());
                 wums_app_init_args_t args;
                 args.module_information = &gModuleInformation;
                 ((void (*)(wums_app_init_args_t *))((uint32_t *) func_ptr))(&args);
             } else if (type == WUMS_HOOK_GET_CUSTOM_RPL_ALLOCATOR) {
-                DEBUG_FUNCTION_LINE("Calling hook of type %s [%d] %d for %s: %08X", hook_names[type], type, curHook->getType(), module->getExportName().c_str(), curHook->getTarget());
+                DEBUG_FUNCTION_LINE("Calling hook of type %s [%d] %d for %s: %p", hook_names[type], type, curHook->getType(), module->getExportName().c_str(), curHook->getTarget());
 
                 const auto [allocFn, freeFn] = reinterpret_cast<wums_internal_custom_rpl_allocator_t (*)()>(reinterpret_cast<uint32_t *>(func_ptr))();
                 gCustomRPLAllocatorAllocFn   = allocFn;

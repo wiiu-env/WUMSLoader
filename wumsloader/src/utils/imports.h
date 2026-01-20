@@ -44,6 +44,18 @@ IMPORT(MEMCheckHeap);
 IMPORT(MEMGetBaseHeapHandle);
 IMPORT(MEMCheckExpHeap);
 IMPORT(OSGetBootPMFlags);
+IMPORT(OSFastMutex_Lock);
+IMPORT(OSFastMutex_Init);
+IMPORT(OSFastCond_Init);
+IMPORT(OSCancelAlarm);
+IMPORT(OSFastCond_Wait);
+IMPORT(OSSetAlarm);
+IMPORT(OSSetAlarmUserData);
+IMPORT(OSCreateAlarm);
+IMPORT(OSFastCond_Signal);
+IMPORT(OSFastMutex_Unlock);
+IMPORT(OSInitSpinLock);
+IMPORT(OSGetAlarmUserData);
 
 IMPORT(FSTimeToCalendarTime);
 IMPORT(FSInit);
