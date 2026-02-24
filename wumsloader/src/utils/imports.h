@@ -56,6 +56,8 @@ IMPORT(OSFastCond_Signal);
 IMPORT(OSFastMutex_Unlock);
 IMPORT(OSInitSpinLock);
 IMPORT(OSGetAlarmUserData);
+IMPORT(OSRestoreInterrupts);
+IMPORT(OSDisableInterrupts);
 
 IMPORT(FSTimeToCalendarTime);
 IMPORT(FSInit);
