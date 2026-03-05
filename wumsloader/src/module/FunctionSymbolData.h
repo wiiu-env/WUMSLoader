@@ -18,37 +18,29 @@
 #pragma once
 
 #include <string>
+#include <string_view>
+
+#include <cstdint>
 
 class FunctionSymbolData {
 
 public:
-    FunctionSymbolData(const FunctionSymbolData &o2) = default;
+    FunctionSymbolData(const FunctionSymbolData &o2);
 
-    FunctionSymbolData(std::string name, void *address, uint32_t size) : name(std::move(name)),
-                                                                         address(address),
-                                                                         size(size) {
-    }
+    FunctionSymbolData(std::string_view name, void *address, uint32_t size);
 
-    virtual ~FunctionSymbolData() = default;
+    bool operator<(const FunctionSymbolData &rhs) const;
 
-    bool operator<(const FunctionSymbolData &rhs) const {
-        return (uint32_t) address < (uint32_t) rhs.address;
-    }
+    virtual ~FunctionSymbolData();
 
-    [[nodiscard]] const std::string &getName() const {
-        return name;
-    }
+    [[nodiscard]] const std::string &getName() const;
 
-    [[nodiscard]] void *getAddress() const {
-        return address;
-    }
+    [[nodiscard]] void *getAddress() const;
 
-    [[nodiscard]] uint32_t getSize() const {
-        return size;
-    }
+    [[nodiscard]] uint32_t getSize() const;
 
 private:
-    std::string name;
-    void *address;
-    uint32_t size;
+    std::string mName;
+    void *mAddress;
+    uint32_t mSize;
 };

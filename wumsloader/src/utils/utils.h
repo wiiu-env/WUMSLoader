@@ -28,7 +28,7 @@ bool remove_first_if(std::vector<T, Allocator> &list, Predicate pred) {
             list.erase(it);
             return true;
         }
-        it++;
+        ++it;
     }
     return false;
 }

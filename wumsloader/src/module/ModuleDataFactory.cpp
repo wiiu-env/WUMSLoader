@@ -16,6 +16,7 @@
  ****************************************************************************/
 
 #include "ModuleDataFactory.h"
+#include "HookData.h"
 #include "fs/FileUtils.h"
 #include "utils/ElfUtils.h"
 #include "utils/OnLeavingScope.h"
@@ -25,6 +26,7 @@
 #include <coreinit/cache.h>
 #include <coreinit/memdefaultheap.h>
 #include <map>
+#include <optional>
 #include <string>
 #include <wums.h>
 
@@ -276,7 +278,7 @@ std::optional<std::shared_ptr<ModuleData>> ModuleDataFactory::load(const std::st
             for (size_t j = 0; j < entries_count; j++) {
                 wums_hook_t *hook = &hooks[j];
                 DEBUG_FUNCTION_LINE("Saving hook of type %08X, target: %p", hook->type, hook->target);
-                auto hookData = make_unique_nothrow<HookData>(hook->type, hook->target);
+                auto hookData = make_unique_nothrow<HookData>(const_cast<void *>(hook->target), hook->type);
                 if (!hookData) {
                     DEBUG_FUNCTION_LINE_ERR("Failed to alloc HookData");
                     return {};

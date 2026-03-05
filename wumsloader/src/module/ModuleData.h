@@ -22,7 +22,9 @@
 #include "HookData.h"
 #include "RelocationData.h"
 #include "SectionInfo.h"
+
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -55,7 +57,7 @@ public:
     }
 
     void addRelocationData(std::unique_ptr<RelocationData> relocation_data) {
-        addDependency(relocation_data->getImportRPLInformation()->getRPLName());
+        addDependency(relocation_data->getImportRPLInformation().getRPLName());
         relocation_data_list.push_back(std::move(relocation_data));
     }
 

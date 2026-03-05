@@ -1,10 +1,17 @@
 #pragma once
 
-#include "module/ModuleData.h"
+#include <wums/hooks.h>
+
 #include <coreinit/dynload.h>
 #include <coreinit/memheap.h>
-#include <cstdint>
+
 #include <memory>
+#include <vector>
+#include <map>
+
+#include <cstdint>
+
+class ModuleData;
 
 extern uint8_t gInitCalled;
 extern MEMHeapHandle gHeapHandle;
@@ -23,7 +30,6 @@ extern WUMSRPLAllocatorFreeFn gCustomRPLAllocatorFreeFn;
 #define RELOCATOR_SIZE                                0x50000 // Maximum size of the wumsloader, needs to match the one defined in link.ld
 #define ENVIRONMENT_PATH_LENGTH                       0x100   // Length of the EnvironmentPath.
 #define MEMORY_REGION_USABLE_MEM_REGION_END_LENGTH    0x04    // sizeof(uint32_t)
-
 
 #define MEMORY_REGION_ENVIRONMENT_STRING_ADRR         (MEMORY_REGION_START + RELOCATOR_SIZE)
 #define MEMORY_REGION_USABLE_MEM_REGION_END_VALUE_PTR ((uint32_t *) (MEMORY_REGION_ENVIRONMENT_STRING_ADRR + ENVIRONMENT_PATH_LENGTH))
