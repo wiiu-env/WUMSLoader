@@ -1,5 +1,5 @@
 /****************************************************************************
- * Copyright (C) 2022 Maschell
+ * Copyright (C) 2019 Maschell
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,38 +18,24 @@
 #pragma once
 
 #include <string>
-#include <utility>
+
+#include <cstdint>
 
 class SectionInfo {
 
 public:
-    SectionInfo(std::string name, uint32_t address, uint32_t sectionSize) : name(std::move(name)),
-                                                                            address(address),
-                                                                            sectionSize(sectionSize) {
-    }
+    SectionInfo(std::string name, uint32_t address, uint32_t sectionSize);
 
-    SectionInfo() = default;
+    [[nodiscard]] const std::string &getName() const;
 
-    SectionInfo(const SectionInfo &o2) = default;
+    [[nodiscard]] uint32_t getAddress() const;
 
-    SectionInfo &operator=(const SectionInfo &other) = default;
+    [[nodiscard]] uint32_t getSize() const;
 
-    virtual ~SectionInfo() = default;
-
-    [[nodiscard]] const std::string &getName() const {
-        return name;
-    }
-
-    [[nodiscard]] uint32_t getAddress() const {
-        return address;
-    }
-
-    [[nodiscard]] uint32_t getSize() const {
-        return sectionSize;
-    }
+    [[nodiscard]] uint32_t isInSection(uint32_t addr) const;
 
 private:
-    std::string name;
-    uint32_t address{};
-    uint32_t sectionSize{};
+    std::string mName;
+    uint32_t mAddress     = {};
+    uint32_t mSectionSize = {};
 };

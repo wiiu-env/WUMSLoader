@@ -1,6 +1,7 @@
 #include "RelocationUtils.h"
 #include "ElfUtils.h"
 #include "globals.h"
+#include "logger.h"
 #include "memory.h"
 #include <algorithm>
 #include <coreinit/cache.h>
@@ -83,7 +84,7 @@ bool doRelocation(const std::vector<std::shared_ptr<ModuleData>> &moduleList,
                   const bool skipUnloadedRpl) {
     for (auto const &curReloc : relocData) {
         auto &functionName       = curReloc->getName();
-        std::string rplName      = curReloc->getImportRPLInformation()->getRPLName();
+        std::string rplName      = curReloc->getImportRPLInformation().getRPLName();
         uint32_t functionAddress = 0;
 
         for (auto &module : moduleList) {
@@ -111,7 +112,7 @@ bool doRelocation(const std::vector<std::shared_ptr<ModuleData>> &moduleList,
         }
 
         if (functionAddress == 0) {
-            int32_t isData             = curReloc->getImportRPLInformation()->isData();
+            int32_t isData             = curReloc->getImportRPLInformation().isData();
             OSDynLoad_Module rplHandle = nullptr;
 
             if (!usedRPls.contains(rplName)) {

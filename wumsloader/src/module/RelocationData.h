@@ -1,5 +1,5 @@
 /****************************************************************************
- * Copyright (C) 2018 Maschell
+* Copyright (C) 2018 Maschell
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,52 +18,38 @@
 #pragma once
 
 #include "ImportRPLInformation.h"
+
 #include <memory>
 #include <string>
-#include <utility>
+
+#include <cstdint>
 
 class RelocationData {
 
 public:
-    RelocationData(char type, size_t offset, int32_t addend, void *destination, std::string name, std::shared_ptr<ImportRPLInformation> rplInfo) : rplInfo(std::move(rplInfo)) {
-        this->type        = type;
-        this->offset      = offset;
-        this->addend      = addend;
-        this->destination = destination;
-        this->name        = std::move(name);
-    }
+    RelocationData(char type, size_t offset, int32_t addend, void *destination, std::string name, std::shared_ptr<ImportRPLInformation> rplInfo);
 
-    ~RelocationData() = default;
+    RelocationData(const RelocationData &o2);
 
-    [[nodiscard]] char getType() const {
-        return type;
-    }
+    virtual ~RelocationData();
 
-    [[nodiscard]] size_t getOffset() const {
-        return offset;
-    }
+    [[nodiscard]] char getType() const;
 
-    [[nodiscard]] int32_t getAddend() const {
-        return addend;
-    }
+    [[nodiscard]] size_t getOffset() const;
 
-    [[nodiscard]] void *getDestination() const {
-        return destination;
-    }
+    [[nodiscard]] int32_t getAddend() const;
 
-    [[nodiscard]] const std::string &getName() const {
-        return name;
-    }
+    [[nodiscard]] const void *getDestination() const;
 
-    [[nodiscard]] const std::shared_ptr<ImportRPLInformation> &getImportRPLInformation() const {
-        return rplInfo;
-    }
+    [[nodiscard]] const std::string &getName() const;
+
+    [[nodiscard]] const ImportRPLInformation &getImportRPLInformation() const;
 
 private:
-    char type;
-    size_t offset;
-    int32_t addend;
-    void *destination;
-    std::string name;
-    const std::shared_ptr<ImportRPLInformation> rplInfo;
+    char mType;
+    size_t mOffset;
+    int32_t mAddend;
+    void *mDestination;
+    std::string mName;
+    std::shared_ptr<ImportRPLInformation> mRPLInfo;
 };

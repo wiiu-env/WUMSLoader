@@ -1,23 +1,36 @@
+/****************************************************************************
+ * Copyright (C) 2018-2020 Maschell
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ ****************************************************************************/
+
 #pragma once
 
-#include <wums.h>
+#include <wums/hooks.h>
 
 class HookData {
+
 public:
-    HookData(wums_hook_type_t type, const void *target) {
-        this->type   = type;
-        this->target = target;
-    }
+    HookData(void *functionPointer, wums_hook_type_t type);
 
-    [[nodiscard]] wums_hook_type_t getType() const {
-        return type;
-    }
+    ~HookData();
 
-    [[nodiscard]] const void *getTarget() const {
-        return target;
-    }
+    [[nodiscard]] void *getFunctionPointer() const;
+
+    [[nodiscard]] wums_hook_type_t getType() const;
 
 private:
-    wums_hook_type_t type;
-    const void *target;
+    void *mFunctionPointer;
+    wums_hook_type_t mType;
 };

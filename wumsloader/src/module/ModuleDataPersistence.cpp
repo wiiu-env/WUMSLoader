@@ -1,5 +1,6 @@
 #include "ModuleDataPersistence.h"
 #include "globals.h"
+#include "utils/logger.h"
 #include "utils/utils.h"
 #include <coreinit/cache.h>
 
@@ -139,7 +140,7 @@ bool ModuleDataPersistence::saveHookDataForModule(module_information_single_t &m
         }
         auto *curHook   = &hook_data[hookCount++];
         curHook->type   = hook->getType();
-        curHook->target = (uint32_t) hook->getTarget();
+        curHook->target = (uint32_t) hook->getFunctionPointer();
     }
     module_data.hook_entries        = hook_data.get();
     module_data.number_hook_entries = hookCount;
@@ -159,7 +160,7 @@ bool ModuleDataPersistence::saveRelocationDataForModule(module_information_singl
     // Determine how many dyn_linking_import_t entries we need.
     std::set<std::string_view> rplInfoCountSet;
     for (auto const &reloc : module->getRelocationDataList()) {
-        rplInfoCountSet.insert(reloc->getImportRPLInformation()->getName());
+        rplInfoCountSet.insert(reloc->getImportRPLInformation().getName());
     }
 
     uint32_t rplInfoTotalCount = rplInfoCountSet.size();
@@ -180,14 +181,14 @@ bool ModuleDataPersistence::saveRelocationDataForModule(module_information_singl
             OSFatal("We tried to write more entries than we have space for.");
         }
         auto *curReloc         = &relocation_data[relocationCount++];
-        curReloc->destination  = reloc->getDestination();
+        curReloc->destination  = const_cast<void *>(reloc->getDestination());
         curReloc->offset       = reloc->getOffset();
         curReloc->addend       = reloc->getAddend();
         curReloc->type         = reloc->getType();
         curReloc->functionName = reloc->getName().c_str();
         auto &rplInfo          = reloc->getImportRPLInformation();
 
-        auto rplIt = rplInfoMap.find(rplInfo->getName());
+        auto rplIt = rplInfoMap.find(rplInfo.getName());
         if (rplIt != rplInfoMap.end()) {
             curReloc->importEntry = rplIt->second;
         } else {
@@ -196,9 +197,9 @@ bool ModuleDataPersistence::saveRelocationDataForModule(module_information_singl
                 OSFatal("We tried to write more entries than we have space for.");
             }
             auto *rplInfoPtr               = &rpl_data[rplInfoCount++];
-            rplInfoPtr->isData             = rplInfo->isData();
-            rplInfoPtr->importName         = rplInfo->getName().c_str();
-            rplInfoMap[rplInfo->getName()] = rplInfoPtr;
+            rplInfoPtr->isData             = rplInfo.isData();
+            rplInfoPtr->importName         = rplInfo.getName().c_str();
+            rplInfoMap[rplInfo.getName()] = rplInfoPtr;
             curReloc->importEntry          = rplInfoPtr;
         }
     }
