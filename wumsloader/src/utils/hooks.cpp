@@ -3,6 +3,7 @@
 #include "module/ModuleData.h"
 #include "utils/logger.h"
 #include <coreinit/memexpheap.h>
+#include <optional>
 #include <memory>
 #include <wums.h>
 
@@ -64,7 +65,7 @@ void CallHook(const std::shared_ptr<ModuleData> &module, wums_hook_type_t type) 
     bool foundHook = false;
 #endif
     for (auto &curHook : module->getHookDataList()) {
-        auto func_ptr = (uint32_t) curHook->getTarget();
+        auto func_ptr = (uint32_t) curHook->getFunctionPointer();
         if (func_ptr == 0) {
             DEBUG_FUNCTION_LINE_ERR("Module %s: hook ptr was NULL", module->getExportName().c_str());
             break;

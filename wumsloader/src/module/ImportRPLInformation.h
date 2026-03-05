@@ -17,37 +17,22 @@
 
 #pragma once
 
-#include "utils/logger.h"
-#include <coreinit/debug.h>
-#include <memory>
-#include <optional>
 #include <string>
-#include <utility>
+#include <string_view>
 
 class ImportRPLInformation {
 
 public:
-    explicit ImportRPLInformation(std::string rawSectionName) {
-        this->name = std::move(rawSectionName);
-    }
+    explicit ImportRPLInformation(std::string_view name);
 
-    ~ImportRPLInformation() = default;
+    ~ImportRPLInformation();
 
-    [[nodiscard]] const std::string &getName() const {
-        return name;
-    }
+    [[nodiscard]] const std::string &getName() const;
 
-    [[nodiscard]] const char *getRPLName() const {
-        if (name.max_size() < strlen("._import_") + 1) {
-            OSFatal("Invalid RPLName, is too short to be valid");
-        }
-        return name.c_str() + strlen("._import_");
-    }
+    [[nodiscard]] std::string getRPLName() const;
 
-    [[nodiscard]] bool isData() const {
-        return name.starts_with(".dimport_");
-    }
+    [[nodiscard]] bool isData() const;
 
 private:
-    std::string name;
+    std::string mName;
 };

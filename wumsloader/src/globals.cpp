@@ -1,4 +1,5 @@
 #include "globals.h"
+#include "module/ModuleData.h"
 
 MEMHeapHandle gHeapHandle __attribute__((section(".data"))) = nullptr;
 uint8_t gInitCalled __attribute__((section(".data")))       = 0;
