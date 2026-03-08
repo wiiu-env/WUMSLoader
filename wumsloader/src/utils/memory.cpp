@@ -51,8 +51,6 @@ void *MemoryAllocEx(uint32_t size, uint32_t align) {
 void MemoryFree(void *ptr) {
     if (ptr) {
         MEMFreeToExpHeap(gHeapHandle, ptr);
-    } else {
-        OSFatal("Failed to free");
     }
 }
 

@@ -22,25 +22,32 @@
 
 #include <cstdint>
 
+namespace WUMSLoader::Modules {
+
 class FunctionSymbolData {
-
 public:
-    FunctionSymbolData(const FunctionSymbolData &o2);
+    FunctionSymbolData(std::string name, void *address, uint32_t size)
+        : mName(std::move(name)), mAddress(address), mSize(size) {}
 
-    FunctionSymbolData(std::string_view name, void *address, uint32_t size);
+    bool operator<(const FunctionSymbolData &rhs) const {
+        return mAddress < rhs.mAddress;
+    }
 
-    bool operator<(const FunctionSymbolData &rhs) const;
+    [[nodiscard]] constexpr void *getAddress() const {
+        return mAddress;
+    }
 
-    virtual ~FunctionSymbolData();
+    [[nodiscard]] constexpr uint32_t getSize() const {
+        return mSize;
+    }
 
-    [[nodiscard]] const std::string &getName() const;
-
-    [[nodiscard]] void *getAddress() const;
-
-    [[nodiscard]] uint32_t getSize() const;
+    [[nodiscard]] const std::string &getName() const {
+        return mName;
+    }
 
 private:
     std::string mName;
     void *mAddress;
     uint32_t mSize;
 };
+} // namespace WUMSLoader::Modules

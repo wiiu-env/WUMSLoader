@@ -19,18 +19,25 @@
 
 #include <wums/hooks.h>
 
+namespace WUMSLoader::Modules {
 class HookData {
 
 public:
-    HookData(void *functionPointer, wums_hook_type_t type);
+    constexpr HookData(void *functionPointer, wums_hook_type_t type) {
+        this->mFunctionPointer = functionPointer;
+        this->mType            = type;
+    }
 
-    ~HookData();
+    [[nodiscard]] constexpr void *getFunctionPointer() const {
+        return mFunctionPointer;
+    }
 
-    [[nodiscard]] void *getFunctionPointer() const;
-
-    [[nodiscard]] wums_hook_type_t getType() const;
+    [[nodiscard]] constexpr wums_hook_type_t getType() const {
+        return mType;
+    }
 
 private:
     void *mFunctionPointer;
     wums_hook_type_t mType;
 };
+} // namespace WUMSLoader::Modules

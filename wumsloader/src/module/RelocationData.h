@@ -17,19 +17,23 @@
 
 #pragma once
 
-#include "ImportRPLInformation.h"
 
 #include <memory>
 #include <string>
 
 #include <cstdint>
 
+namespace WUMSLoader::Modules {
+class ImportRPLInformation;
 class RelocationData {
 
 public:
     RelocationData(char type, size_t offset, int32_t addend, void *destination, std::string name, std::shared_ptr<ImportRPLInformation> rplInfo);
 
     RelocationData(const RelocationData &o2);
+
+    RelocationData(RelocationData &&) noexcept = default;
+    RelocationData &operator=(RelocationData &&) noexcept = default;
 
     virtual ~RelocationData();
 
@@ -53,3 +57,4 @@ private:
     std::string mName;
     std::shared_ptr<ImportRPLInformation> mRPLInfo;
 };
+} // namespace WUMSLoader::Modules

@@ -1,5 +1,5 @@
 #include "kernel.h"
-#include "../wumsloader/src/globals.h"
+#include "../wumsloader/src/defines.h"
 #include "ElfUtils.h"
 #include "wumsloader_elf.h"
 #include <coreinit/cache.h>

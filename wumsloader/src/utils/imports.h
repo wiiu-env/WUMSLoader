@@ -57,6 +57,8 @@ IMPORT(OSFastMutex_Unlock);
 IMPORT(OSInitSpinLock);
 IMPORT(OSGetAlarmUserData);
 IMPORT(OSRestoreInterrupts);
+IMPORT(OSGetTime);
+IMPORT(OSGetSystemTime);
 IMPORT(OSDisableInterrupts);
 
 IMPORT(FSTimeToCalendarTime);

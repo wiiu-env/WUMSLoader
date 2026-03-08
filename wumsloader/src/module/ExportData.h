@@ -1,31 +1,34 @@
 #pragma once
 
+#include <wums/exports.h>
+
 #include <string>
-#include <wums.h>
+
+namespace WUMSLoader::Modules {
 
 class ExportData {
 
 public:
-    ExportData(wums_entry_type_t type, std::string name, const void *address) {
-        this->type    = type;
-        this->name    = std::move(name);
-        this->address = address;
+    ExportData(const wums_entry_type_t type, std::string name, const void *address) : mType(type),
+                                                                                      mName(std::move(name)),
+                                                                                      mAddress(address) {}
+
+    [[nodiscard]] constexpr wums_entry_type_t getType() const {
+        return mType;
     }
 
-    [[nodiscard]] wums_entry_type_t getType() const {
-        return type;
-    }
-
-    [[nodiscard]] const void *getAddress() const {
-        return address;
+    [[nodiscard]] constexpr const void *getAddress() const {
+        return mAddress;
     }
 
     [[nodiscard]] const std::string &getName() const {
-        return name;
+        return mName;
     }
 
 private:
-    wums_entry_type_t type;
-    std::string name;
-    const void *address;
+    wums_entry_type_t mType;
+    std::string mName;
+    const void *mAddress;
 };
+
+} // namespace WUMSLoader::Modules
