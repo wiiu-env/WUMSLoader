@@ -1,7 +1,9 @@
-#include "../wumsloader/src/globals.h"
+#include "../wumsloader/src/defines.h"
 #include "kernel.h"
 #include "utils/logger.h"
+
 #include <nn/act/client_cpp.h>
+#include <string>
 #include <sysapp/launch.h>
 
 extern "C" void __fini();
@@ -20,13 +22,10 @@ int main(int argc, char **argv) {
                 "See https://wiiu.hacks.guide/ for instructions on how to update!");
     }
 
-    memcpy(MEMORY_REGION_USABLE_MEM_REGION_END_VALUE_PTR, &argv[3], sizeof(uint32_t));
+    memcpy(reinterpret_cast<uint32_t *>(MEMORY_REGION_USABLE_MEM_REGION_END_VALUE_PTR), &argv[3], sizeof(uint32_t));
 
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Warray-bounds"
-#pragma GCC diagnostic ignored "-Wstringop-overflow="
-    strncpy(ENVRIONMENT_STRING, basePath.c_str(), ENVIRONMENT_PATH_LENGTH - 1);
-#pragma GCC diagnostic pop
+    auto envBuffer = getEnvironmentStringBuffer();
+    snprintf(envBuffer.data(), envBuffer.size(), "%s", basePath.c_str());
 
     DEBUG_FUNCTION_LINE("Setup wumsloader");
     SetupWUMSLoader();

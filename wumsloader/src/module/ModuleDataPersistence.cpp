@@ -1,213 +1,224 @@
 #include "ModuleDataPersistence.h"
+
+#include "ImportRPLInformation.h"
+#include "ModuleContainer.h"
 #include "globals.h"
+
 #include "utils/logger.h"
 #include "utils/utils.h"
+
+#include <algorithm>
 #include <coreinit/cache.h>
 
-bool ModuleDataPersistence::saveModuleData(module_information_t *moduleInformation, const std::vector<std::shared_ptr<ModuleData>> &moduleList) {
-    auto module_data_list = make_unique_nothrow<module_information_single_t[]>(moduleList.size());
-    if (!module_data_list) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to alloc memory to persist module data");
-        return false;
+#include <map>
+
+namespace WUMSLoader::Modules {
+
+module_information_t *PersistedModuleData::getModuleInformation() {
+    return &mRootInfo;
+}
+void PersistedModuleData::setUsedRPLsList(const std::map<std::string, OSDynLoad_Module, std::less<>> &usedRPls) {
+    PROFILE_FUNCTION();
+    // free previous allocations.
+    if (mRootInfo.acquired_rpls) {
+        free(mRootInfo.acquired_rpls);
+        mRootInfo.acquired_rpls = nullptr;
+    }
+    mRootInfo.number_acquired_rpls = usedRPls.size();
+
+    if (usedRPls.empty()) {
+        mRootInfo.acquired_rpls = nullptr;
+        return;
     }
 
-    moduleInformation->modules = module_data_list.get();
-
+    mRootInfo.acquired_rpls = static_cast<uint32_t *>(malloc(usedRPls.size() * sizeof(uint32_t)));
+    if (!mRootInfo.acquired_rpls) {
+        DEBUG_FUNCTION_LINE_ERR("Failed to allocate memory for mRootInfo.acquired_rpls");
+        OSFatal("Failed to allocate memory");
+    }
     uint32_t i = 0;
-    for (auto &module : moduleList) {
-        auto &module_data = module_data_list[i];
-        module_data       = {};
-        if (!saveModuleData(module_data, module)) {
-            module->relocationDataStruct.reset();
-            module->hookDataStruct.reset();
-            module->exportDataStruct.reset();
-            module->functionSymbolDataStruct.reset();
-            module->rplDataStruct.reset();
-            DEBUG_FUNCTION_LINE_ERR("Failed to persist data for module. No memory?");
-            OSFatal("Failed to persist data for module. No memory?");
-            continue;
-        } else {
-            moduleInformation->number_modules++;
-            i++;
-        }
+    for (auto &rpl : usedRPls) {
+        mRootInfo.acquired_rpls[i] = reinterpret_cast<uint32_t>(rpl.second);
+        ++i;
+    }
+}
+void PersistedModuleData::build(const std::vector<ModuleContainer> &moduleList) {
+    PROFILE_FUNCTION();
+    clearModuleInfo();
+    if (moduleList.empty()) {
+        return;
     }
 
-    gModuleDataInfo = std::move(module_data_list);
+    // Pre-allocate the exact number of modules needed
+    mModules.resize(moduleList.size());
+
+    for (size_t i = 0; i < moduleList.size(); ++i) {
+        buildModuleData(moduleList[i], &mModules[i]);
+    }
+
+    // Wire up the root info AFTER the vector is fully populated
+    // to ensure the .data() pointer doesn't invalidate.
+    mRootInfo.modules        = mModules.data();
+    mRootInfo.number_modules = mModules.size();
+
     OSMemoryBarrier();
-
-    return true;
 }
 
-bool ModuleDataPersistence::saveModuleData(module_information_single_t &module_data, const std::shared_ptr<ModuleData> &module) {
-    if (!saveRelocationDataForModule(module_data, module)) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to store relocation data of module");
-        return false;
-    }
-
-    if (!saveHookDataForModule(module_data, module)) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to store hook data of module");
-        return false;
-    }
-
-    if (!saveExportDataForModule(module_data, module)) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to store export data of module");
-        return false;
-    }
-
-    if (!saveFunctionSymbolDataForModule(module_data, module)) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to store function symbol data of module");
-        return false;
-    }
-
-    module_data.module_export_name = (char *) module->getExportName().c_str();
-
-    module_data.bssAddr                      = module->getBSSAddress();
-    module_data.bssSize                      = module->getBSSSize();
-    module_data.sbssAddr                     = module->getSBSSAddress();
-    module_data.sbssSize                     = module->getSBSSSize();
-    module_data.startAddress                 = module->getStartAddress();
-    module_data.endAddress                   = module->getEndAddress();
-    module_data.entrypoint                   = module->getEntrypoint();
-    module_data.skipInitFini                 = module->isSkipInitFini();
-    module_data.initBeforeRelocationDoneHook = module->isInitBeforeRelocationDoneHook();
-    return true;
+std::unique_ptr<PersistedModuleData> PersistedModuleData::create() {
+    auto persistedData = std::unique_ptr<PersistedModuleData>(new PersistedModuleData());
+    persistedData->clear();
+    return persistedData;
 }
 
-bool ModuleDataPersistence::saveFunctionSymbolDataForModule(module_information_single_t &module_data, const std::shared_ptr<ModuleData> &module) {
-    uint32_t entryCount       = module->getFunctionSymbolDataList().size();
-    auto function_symbol_data = make_unique_nothrow<module_function_symbol_data_t[]>(entryCount);
-    if (!function_symbol_data) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to allocate memory for the function symbol data.");
-        return false;
-    }
-    uint32_t i = 0;
-    for (auto &curFuncSym : module->getFunctionSymbolDataList()) {
-        if (i >= entryCount) {
-            DEBUG_FUNCTION_LINE_ERR("We tried to write more entries than we have space for.");
-            OSFatal("We tried to write more entries than we have space for.");
-        }
-        function_symbol_data[i].address = curFuncSym->getAddress();
-        function_symbol_data[i].name    = (char *) curFuncSym->getName().c_str();
-        function_symbol_data[i].size    = curFuncSym->getSize();
-        i++;
-    }
-    module_data.function_symbol_entries = function_symbol_data.get();
-    module_data.number_function_symbols = i;
-
-    module->functionSymbolDataStruct = std::move(function_symbol_data);
-
-    return true;
+void PersistedModuleData::clearModuleInfo() {
+    mRootInfo.number_modules = 0;
+    mRootInfo.modules        = nullptr;
+    mModules.clear();
+    mHookDataList.clear();
+    mExportDataList.clear();
+    mFunctionSymbolDataList.clear();
+    mRelocationDataList.clear();
+    mRplDataList.clear();
 }
 
-bool ModuleDataPersistence::saveExportDataForModule(module_information_single_t &module_data, const std::shared_ptr<ModuleData> &module) {
-    auto export_data = make_unique_nothrow<export_data_t[]>(module->getExportDataList().size());
-    if (!export_data) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to allocate memory for the export data.");
-        return false;
+void PersistedModuleData::clearRPLInfo() {
+    mRootInfo.number_acquired_rpls = 0;
+    if (mRootInfo.acquired_rpls) {
+        free(mRootInfo.acquired_rpls);
     }
-
-    uint32_t exportCount = 0;
-    for (auto const &export_ : module->getExportDataList()) {
-        if (exportCount >= module->getExportDataList().size()) {
-            DEBUG_FUNCTION_LINE_ERR("We tried to write more entries than we have space for.");
-            OSFatal("We tried to write more entries than we have space for.");
-        }
-        auto *curExport    = &export_data[exportCount++];
-        curExport->type    = export_->getType();
-        curExport->name    = export_->getName().c_str();
-        curExport->address = (uint32_t) export_->getAddress();
-    }
-    module_data.export_entries        = export_data.get();
-    module_data.number_export_entries = exportCount;
-
-    module->exportDataStruct = std::move(export_data);
-
-    return true;
+    mRootInfo.acquired_rpls = nullptr;
 }
 
-bool ModuleDataPersistence::saveHookDataForModule(module_information_single_t &module_data, const std::shared_ptr<ModuleData> &module) {
-    auto hook_data = make_unique_nothrow<hook_data_t[]>(module->getHookDataList().size());
-    if (!hook_data) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to allocate memory for the hook data.");
-        return false;
-    }
-
-    uint32_t hookCount = 0;
-    for (auto const &hook : module->getHookDataList()) {
-        if (hookCount >= module->getHookDataList().size()) {
-            DEBUG_FUNCTION_LINE_ERR("We tried to write more entries than we have space for.");
-            OSFatal("We tried to write more entries than we have space for.");
-        }
-        auto *curHook   = &hook_data[hookCount++];
-        curHook->type   = hook->getType();
-        curHook->target = (uint32_t) hook->getFunctionPointer();
-    }
-    module_data.hook_entries        = hook_data.get();
-    module_data.number_hook_entries = hookCount;
-
-    module->hookDataStruct = std::move(hook_data);
-
-    return true;
+void PersistedModuleData::clear() {
+    mRootInfo.version = MODULE_INFORMATION_VERSION;
+    clearModuleInfo();
+    clearRPLInfo();
 }
 
-bool ModuleDataPersistence::saveRelocationDataForModule(module_information_single_t &module_data, const std::shared_ptr<ModuleData> &module) {
-    auto relocation_data = make_unique_nothrow<dyn_linking_relocation_entry_t[]>(module->getRelocationDataList().size());
-    if (!relocation_data) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to allocate memory for the relocation data.");
-        return false;
+void PersistedModuleData::buildModuleData(const ModuleContainer &module, module_information_single_t *module_data) {
+    if (!module_data) {
+        return;
     }
+    *module_data = {}; // Zero out
 
-    // Determine how many dyn_linking_import_t entries we need.
-    std::set<std::string_view> rplInfoCountSet;
-    for (auto const &reloc : module->getRelocationDataList()) {
-        rplInfoCountSet.insert(reloc->getImportRPLInformation().getName());
-    }
+    buildRelocationData(module, module_data);
+    buildHookData(module, module_data);
+    buildExportData(module, module_data);
+    buildFunctionSymbolData(module, module_data);
 
-    uint32_t rplInfoTotalCount = rplInfoCountSet.size();
-    rplInfoCountSet.clear();
+    const auto &metaInfo = module.getMetaInformation();
+    const auto &linkInfo = module.getLinkInformation();
 
-    auto rpl_data = make_unique_nothrow<dyn_linking_import_t[]>(rplInfoTotalCount);
-    if (!rpl_data) {
-        DEBUG_FUNCTION_LINE_ERR("Failed to allocate memory for the RPLInfos.");
-        return false;
-    }
-
-    uint32_t relocationCount = 0;
-    uint32_t rplInfoCount    = 0;
-    std::map<std::string_view, dyn_linking_import_t *> rplInfoMap;
-    for (auto const &reloc : module->getRelocationDataList()) {
-        if (relocationCount >= module->getRelocationDataList().size()) {
-            DEBUG_FUNCTION_LINE_ERR("We tried to write more entries than we have space for.");
-            OSFatal("We tried to write more entries than we have space for.");
-        }
-        auto *curReloc         = &relocation_data[relocationCount++];
-        curReloc->destination  = const_cast<void *>(reloc->getDestination());
-        curReloc->offset       = reloc->getOffset();
-        curReloc->addend       = reloc->getAddend();
-        curReloc->type         = reloc->getType();
-        curReloc->functionName = reloc->getName().c_str();
-        auto &rplInfo          = reloc->getImportRPLInformation();
-
-        auto rplIt = rplInfoMap.find(rplInfo.getName());
-        if (rplIt != rplInfoMap.end()) {
-            curReloc->importEntry = rplIt->second;
-        } else {
-            if (rplInfoCount >= rplInfoTotalCount) {
-                DEBUG_FUNCTION_LINE_ERR("We tried to write more entries than we have space for.");
-                OSFatal("We tried to write more entries than we have space for.");
-            }
-            auto *rplInfoPtr               = &rpl_data[rplInfoCount++];
-            rplInfoPtr->isData             = rplInfo.isData();
-            rplInfoPtr->importName         = rplInfo.getName().c_str();
-            rplInfoMap[rplInfo.getName()] = rplInfoPtr;
-            curReloc->importEntry          = rplInfoPtr;
-        }
-    }
-    module_data.linking_entries        = relocation_data.get();
-    module_data.number_linking_entries = relocationCount;
-
-    module->relocationDataStruct = std::move(relocation_data);
-    module->rplDataStruct        = std::move(rpl_data);
-
-    return true;
+    module_data->module_export_name           = const_cast<char *>(metaInfo.getExportName().c_str());
+    module_data->bssAddr                      = 0;
+    module_data->bssSize                      = 0;
+    module_data->sbssAddr                     = 0;
+    module_data->sbssSize                     = 0;
+    module_data->startAddress                 = linkInfo.getStartAddress();
+    module_data->endAddress                   = linkInfo.getEndAddress();
+    module_data->entrypoint                   = reinterpret_cast<uint32_t>(linkInfo.getEntrypoint());
+    module_data->skipInitFini                 = metaInfo.isSkipInitFini();
+    module_data->initBeforeRelocationDoneHook = metaInfo.isInitBeforeRelocationDoneHook();
 }
+
+void PersistedModuleData::buildFunctionSymbolData(const ModuleContainer &module, module_information_single_t *module_data) {
+    const auto &symList = module.getLinkInformation().getFunctionSymbolDataList();
+    if (symList.empty()) return;
+
+    std::vector<module_function_symbol_data_t> data;
+    data.reserve(symList.size());
+
+    for (const auto &sym : symList) {
+        data.push_back({const_cast<char *>(sym.getName().c_str()), sym.getAddress(), sym.getSize()});
+    }
+    std::ranges::sort(data, [](const auto &a, const auto &b) {
+        return a.address < b.address;
+    });
+
+    mFunctionSymbolDataList.push_back(std::move(data));
+    module_data->function_symbol_entries = mFunctionSymbolDataList.back().data();
+    module_data->number_function_symbols = mFunctionSymbolDataList.back().size();
+}
+
+void PersistedModuleData::buildExportData(const ModuleContainer &module, module_information_single_t *module_data) {
+    const auto &exportList = module.getLinkInformation().getExportDataList();
+    if (exportList.empty()) return;
+
+    std::vector<export_data_t> data;
+    data.reserve(exportList.size());
+
+    for (const auto &exp : exportList) {
+        data.push_back({static_cast<uint32_t>(exp.getType()), exp.getName().c_str(), reinterpret_cast<uint32_t>(exp.getAddress())});
+    }
+
+    mExportDataList.push_back(std::move(data));
+    module_data->export_entries        = mExportDataList.back().data();
+    module_data->number_export_entries = mExportDataList.back().size();
+}
+
+void PersistedModuleData::buildHookData(const ModuleContainer &module, module_information_single_t *module_data) {
+    const auto &hookList = module.getLinkInformation().getHookDataList();
+    if (hookList.empty()) return;
+
+    std::vector<hook_data_t> data;
+    data.reserve(hookList.size());
+
+    for (const auto &hook : hookList) {
+        data.push_back({.type   = static_cast<uint32_t>(hook.getType()),
+                        .target = reinterpret_cast<uint32_t>(hook.getFunctionPointer())});
+    }
+
+    mHookDataList.push_back(std::move(data));
+    module_data->hook_entries        = mHookDataList.back().data();
+    module_data->number_hook_entries = mHookDataList.back().size();
+}
+
+void PersistedModuleData::buildRelocationData(const ModuleContainer &module, module_information_single_t *module_data) {
+    const auto &relocList = module.getLinkInformation().getRelocationDataList();
+    if (relocList.empty()) return;
+
+    // we need string_view and ImportRPLInformation* here to use the persistent string inside the ModuleContainer
+    std::map<std::string_view, const ImportRPLInformation *> uniqueRpls;
+    for (const auto &reloc : relocList) {
+        const auto &rplInfo = reloc.getImportRPLInformation();
+        uniqueRpls.try_emplace(rplInfo.getName(), &rplInfo);
+    }
+
+    std::vector<dyn_linking_import_t> rplData;
+    rplData.reserve(uniqueRpls.size());
+
+    // Map string to INDEX
+    std::map<std::string_view, size_t> rplIndexMap;
+
+    for (const auto &[name, info] : uniqueRpls) {
+        rplData.push_back({.importName = name.data(),
+                           .isData     = info->isData()});
+        rplIndexMap[name] = rplData.size() - 1;
+    }
+
+    mRplDataList.push_back(std::move(rplData));
+
+    // Build the Relocation data array
+    std::vector<dyn_linking_relocation_entry_t> relocData;
+    relocData.reserve(relocList.size());
+
+    for (const auto &reloc : relocList) {
+        const size_t targetIndex = rplIndexMap[reloc.getImportRPLInformation().getName()];
+        relocData.push_back({
+                .functionName = reloc.getName().c_str(),
+                .importEntry  = &mRplDataList.back()[targetIndex],
+                .destination  = const_cast<void *>(reloc.getDestination()),
+                .type         = reloc.getType(),
+                .offset       = reloc.getOffset(),
+                .addend       = reloc.getAddend(),
+        });
+    }
+
+    mRelocationDataList.push_back(std::move(relocData));
+
+    // Only do this after the push_back to make sure .data() is valid!
+    module_data->linking_entries        = mRelocationDataList.back().data();
+    module_data->number_linking_entries = mRelocationDataList.back().size();
+}
+
+} // namespace WUMSLoader::Modules
