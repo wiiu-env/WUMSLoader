@@ -1,5 +1,9 @@
 #include "RelocationData.h"
+#include "ImportRPLInformation.h"
 
+#include <string>
+
+namespace WUMSLoader::Modules {
 RelocationData::RelocationData(const char type,
                                const size_t offset,
                                const int32_t addend,
@@ -40,3 +44,4 @@ RelocationData::~RelocationData() = default;
 [[nodiscard]] const ImportRPLInformation &RelocationData::getImportRPLInformation() const {
     return *mRPLInfo;
 }
+} // namespace WUMSLoader::Modules

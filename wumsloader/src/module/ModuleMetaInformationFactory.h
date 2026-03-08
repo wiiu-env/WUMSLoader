@@ -1,5 +1,5 @@
 /****************************************************************************
- * Copyright (C) 2022 Maschell
+ * Copyright (C) 2019-2026 Maschell
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -17,25 +17,28 @@
 
 #pragma once
 
-#include "ModuleData.h"
-#include "elfio/elfio.hpp"
-#include <coreinit/memheap.h>
-#include <map>
-#include <string>
-#include <vector>
-#include <wums.h>
+#include <optional>
+#include <span>
+#include <string_view>
 
-class ModuleDataFactory {
-public:
-    static std::optional<std::shared_ptr<ModuleData>> load(const std::string &path);
+#include <cstdint>
 
-    static bool linkSection(ELFIO::elfio &reader,
-                            uint32_t section_index,
-                            uint32_t destination,
-                            uint32_t base_text,
-                            uint32_t base_data,
-                            relocation_trampoline_entry_t *trampoline_data,
-                            uint32_t trampoline_data_length);
+namespace WUMSLoader::Modules {
 
-    static bool getImportRelocationData(std::shared_ptr<ModuleData> &moduleData, ELFIO::elfio &reader, uint8_t **destinations);
+class ModuleMetaInformation;
+
+enum ModuleParseErrors {
+    MODULE_PARSE_ERROR_NONE,
+    MODULE_PARSE_ERROR_UNKNOWN,
+    MODULE_PARSE_ERROR_NO_MODULE,
+    MODULE_PARSE_ERROR_INCOMPATIBLE_VERSION,
+    MODULE_PARSE_ERROR_BUFFER_EMPTY,
+    MODULE_PARSE_ERROR_ELFIO_PARSE_FAILED,
+    MODULE_PARSE_ERROR_IO_ERROR,
 };
+
+class ModuleMetaInformationFactory {
+public:
+    static std::optional<ModuleMetaInformation> loadModuleMetaInfo(std::span<const uint8_t> buffer, ModuleParseErrors &error);
+};
+} // namespace WUMSLoader::Modules

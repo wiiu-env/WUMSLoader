@@ -1,5 +1,6 @@
 #include "SectionInfo.h"
 
+namespace WUMSLoader::Modules {
 SectionInfo::SectionInfo(std::string name,
                          const uint32_t address,
                          const uint32_t sectionSize) : mName(std::move(name)),
@@ -22,3 +23,4 @@ SectionInfo::SectionInfo(std::string name,
 [[nodiscard]] uint32_t SectionInfo::isInSection(uint32_t addr) const {
     return addr >= mAddress && addr < mAddress + mSectionSize;
 }
+} // namespace WUMSLoader::Modules

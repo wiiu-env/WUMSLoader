@@ -106,8 +106,8 @@ private:
 * from the object passed as the function argument.
 */
 template<typename Func>
-OnLeavingScope<typename std::decay<Func>::type> onLeavingScope(Func &&f) {
-    return OnLeavingScope<typename std::decay<Func>::type>(std::forward<Func>(f));
+OnLeavingScope<std::decay_t<Func>> onLeavingScope(Func &&f) {
+    return OnLeavingScope<std::decay_t<Func>>(std::forward<Func>(f));
 }
 
 #endif // CRASCIT_ONLEAVINGSCOPE_H

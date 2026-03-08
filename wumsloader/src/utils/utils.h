@@ -1,9 +1,17 @@
 #pragma once
+
 #include <memory>
 #include <vector>
 
-#define ROUNDDOWN(val, align) ((val) & ~(align - 1))
-#define ROUNDUP(val, align)   ROUNDDOWN(((val) + (align - 1)), align)
+template<typename T, typename U>
+[[nodiscard]] constexpr T ROUNDDOWN(T val, U align) {
+    return val & ~(static_cast<T>(align) - 1);
+}
+
+template<typename T, typename U>
+[[nodiscard]] constexpr T ROUNDUP(T val, U align) {
+    return ROUNDDOWN(val + static_cast<T>(align - 1), align);
+}
 
 template<class T, class... Args>
 std::unique_ptr<T> make_unique_nothrow(Args &&...args) noexcept(noexcept(T(std::forward<Args>(args)...))) {

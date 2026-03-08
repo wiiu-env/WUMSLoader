@@ -8,11 +8,24 @@
 extern "C" {
 #endif
 
-#define LOG_APP_TYPE                "M"
-#define LOG_APP_NAME                "WUMSLoader"
+#define LOG_APP_TYPE "M"
+#define LOG_APP_NAME "WUMSLoader"
 
-#define __FILENAME_X__              (strrchr(__FILE__, '\\') ? strrchr(__FILE__, '\\') + 1 : __FILE__)
-#define __FILENAME__                (strrchr(__FILE__, '/') ? strrchr(__FILE__, '/') + 1 : __FILENAME_X__)
+#ifdef __cplusplus
+constexpr const char *ConstexprFileName(const char *path) {
+    const char *file = path;
+    for (const char *p = path; *p; ++p) {
+        if (*p == '/' || *p == '\\') {
+            file = p + 1;
+        }
+    }
+    return file;
+}
+#define __FILENAME__ ConstexprFileName(__FILE__)
+#else
+#define __FILENAME_X__ (strrchr(__FILE__, '\\') ? strrchr(__FILE__, '\\') + 1 : __FILE__)
+#define __FILENAME__   (strrchr(__FILE__, '/') ? strrchr(__FILE__, '/') + 1 : __FILENAME_X__)
+#endif
 
 #define LOG(LOG_FUNC, FMT, ARGS...) LOG_EX(LOG_FUNC, "", "", FMT, ##ARGS)
 
@@ -37,6 +50,7 @@ extern "C" {
 #define DEBUG_FUNCTION_LINE_ERR(FMT, ARGS...)   LOG_EX(WHBLogPrintf, "##ERROR## ", "", FMT, ##ARGS)
 
 #define DEBUG_FUNCTION_LINE_WARN(FMT, ARGS...)  LOG_EX(WHBLogPrintf, "##WARN ## ", "", FMT, ##ARGS)
+#define DEBUG_FUNCTION_LINE_INFO(FMT, ARGS...)  LOG_EX(OSReport, "##INFO ## ", "\n", FMT, ##ARGS)
 
 #else
 

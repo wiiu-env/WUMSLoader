@@ -20,6 +20,7 @@
 #include <string>
 #include <string_view>
 
+namespace WUMSLoader::Modules {
 class ImportRPLInformation {
 
 public:
@@ -29,10 +30,11 @@ public:
 
     [[nodiscard]] const std::string &getName() const;
 
-    [[nodiscard]] std::string getRPLName() const;
+    [[nodiscard]] std::string_view getRPLName() const;
 
     [[nodiscard]] bool isData() const;
 
 private:
     std::string mName;
 };
+} // namespace WUMSLoader::Modules

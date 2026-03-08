@@ -1,5 +1,5 @@
 /****************************************************************************
- * Copyright (C) 2019 Maschell
+* Copyright (C) 2019 Maschell
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,7 @@
 
 #include <cstdint>
 
+namespace WUMSLoader::Modules {
 class SectionInfo {
 
 public:
@@ -39,3 +40,4 @@ private:
     uint32_t mAddress     = {};
     uint32_t mSectionSize = {};
 };
+} // namespace WUMSLoader::Modules
