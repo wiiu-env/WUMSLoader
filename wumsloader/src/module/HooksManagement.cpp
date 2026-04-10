@@ -4,9 +4,11 @@
 #include "ModuleDataPersistence.h"
 #include "globals.h"
 #include "utils/logger.h"
+#include "utils/reent.h"
+
+#include <wums/reent_internal.h>
 
 #include <coreinit/memexpheap.h>
-
 
 namespace WUMSLoader::Modules::HooksManagement {
 
@@ -63,6 +65,8 @@ constexpr std::string_view hookNameToStr(wums_hook_type_t hook) {
             return "WUMS_HOOK_CLEAR_ALLOCATED_RPL_MEMORY";
         case WUMS_HOOK_INIT_WUT_THREAD:
             return "WUMS_HOOK_INIT_WUT_THREAD";
+        case WUMS_HOOK_INIT_REENT_FUNCTIONS:
+            return "WUMS_HOOK_INIT_REENT_FUNCTIONS";
     }
     return "";
 }
@@ -146,6 +150,23 @@ void CallHook(const ModuleContainer &module, wums_hook_type_t type) {
                 const auto [allocFn, freeFn] = reinterpret_cast<wums_internal_custom_rpl_allocator_t (*)()>(reinterpret_cast<uint32_t *>(func_ptr))();
                 gCustomRPLAllocatorAllocFn   = allocFn;
                 gCustomRPLAllocatorFreeFn    = freeFn;
+
+            } else if (type == WUMS_HOOK_INIT_REENT_FUNCTIONS) {
+                if (module.getMetaInformation().getWUMSVersion() <= WUMSVersion(0, 3, 5)) {
+                    break;
+                }
+                wums_loader_init_reent_args_t_ args;
+                args.version               = WUMS_REENT_CUR_API_VERSION;
+                args.restore_head_ptr      = &wums_backend_restore_head;
+                args.get_context_ptr       = &wums_backend_get_context;
+                args.set_sentinel_ptr      = &wums_backend_set_sentinel;
+                args.add_reent_context_ptr = &wums_backend_register_context;
+
+                // clang-format off
+                ((void (*)(wums_loader_init_reent_args_t_))((uint32_t *) func_ptr))(args);
+                // clang-format on
+
+                break;
 
             } else {
                 DEBUG_FUNCTION_LINE_ERR("#########################################");

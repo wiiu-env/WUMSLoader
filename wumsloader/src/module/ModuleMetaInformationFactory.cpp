@@ -102,6 +102,8 @@ std::optional<ModuleMetaInformation> ModuleMetaInformationFactory::loadModuleMet
                             moduleInfo.setWUMSVersion(0, 3, 4);
                         } else if (value == "0.3.5") {
                             moduleInfo.setWUMSVersion(0, 3, 5);
+                        } else if (value == "0.3.6") {
+                            moduleInfo.setWUMSVersion(0, 3, 6);
                         } else {
                             error = MODULE_PARSE_ERROR_INCOMPATIBLE_VERSION;
                             DEBUG_FUNCTION_LINE_WARN("Ignoring module - Unsupported WUMS version: %.*s.", static_cast<int>(value.length()), value.data());
