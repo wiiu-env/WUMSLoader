@@ -150,6 +150,7 @@ std::vector<ModuleInfoWithLoadedFileWrapper> OrderModulesMetaByDependencies(std:
 }
 
 void CallInitHooksForModule(const ModuleContainer &curModule) {
+    HooksManagement::CallHook(curModule, WUMS_HOOK_INIT_REENT_FUNCTIONS);
     HooksManagement::CallHook(curModule, WUMS_HOOK_INIT_WUT_THREAD);
     HooksManagement::CallHook(curModule, WUMS_HOOK_INIT_WUT_MALLOC);
     HooksManagement::CallHook(curModule, WUMS_HOOK_INIT_WUT_NEWLIB);

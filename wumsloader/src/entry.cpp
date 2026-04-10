@@ -11,6 +11,7 @@
 #include "utils/SegmentedTimer.h"
 #include "utils/dynamic.h"
 #include "utils/logger.h"
+#include "utils/reent.h"
 
 #include <coreinit/debug.h>
 #include <coreinit/interrupts.h>
@@ -100,6 +101,9 @@ void doStart(int argc, char **argv) {
     }
     init_wut();
     initLogging();
+
+    // We must be 100% sure we never call this more than once per application cycle
+    ClearDanglingReentPtr();
 
     OSReport("Running WUMSLoader " VERSION VERSION_EXTRA "\n");
 
