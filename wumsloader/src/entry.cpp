@@ -11,6 +11,7 @@
 #include "utils/SegmentedTimer.h"
 #include "utils/dynamic.h"
 #include "utils/logger.h"
+#include "utils/memory.h"
 #include "utils/reent.h"
 
 #include <coreinit/debug.h>
@@ -147,6 +148,8 @@ void doStart(int argc, char **argv) {
     Modules::HooksManagement::CallHook(gLoadedModules, WUMS_HOOK_INIT_WUT_SOCKETS);
     Modules::HooksManagement::CallHook(gLoadedModules, WUMS_HOOK_APPLICATION_STARTS);
     Modules::HooksManagement::CallHook(gLoadedModules, WUMS_HOOK_ALL_APPLICATION_STARTS_DONE);
+
+    Memory_CheckHeaps();
 
     deinitLogging();
     fini_wut();
