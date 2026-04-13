@@ -53,7 +53,6 @@ void CustomDynLoadFree(void *addr) {
     }
 
     free(addr);
-
 }
 
 bool doRelocation(const std::vector<RelocationData> &relocData,
