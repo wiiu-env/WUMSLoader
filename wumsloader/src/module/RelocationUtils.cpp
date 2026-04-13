@@ -47,12 +47,13 @@ OSDynLoad_Error CustomDynLoadAlloc(int32_t size, int32_t align, void **outAddr) 
 }
 
 void CustomDynLoadFree(void *addr) {
-    free(addr);
-
     // Remove from list
     if (const auto it = std::ranges::find(gAllocatedAddresses, addr); it != gAllocatedAddresses.end()) {
         gAllocatedAddresses.erase(it);
     }
+
+    free(addr);
+
 }
 
 bool doRelocation(const std::vector<RelocationData> &relocData,
