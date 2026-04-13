@@ -52,7 +52,7 @@ extern "C" int _start(int argc, char **argv) {
     static uint8_t ucSetupRequired = 1;
     if (ucSetupRequired) {
         const auto heapSpan = getMemoryForHeap();
-        gHeapHandle         = MEMCreateExpHeapEx(heapSpan.data(), heapSpan.size_bytes(), 1);
+        gHeapHandle         = MEMCreateExpHeapEx(heapSpan.data(), heapSpan.size_bytes(), MEM_HEAP_FLAG_USE_LOCK);
         if (!gHeapHandle) {
             OSFatal("Failed to alloc heap");
         }
