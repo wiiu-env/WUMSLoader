@@ -157,9 +157,7 @@ void CallHook(const ModuleContainer &module, wums_hook_type_t type) {
                 }
                 wums_loader_init_reent_args_t_ args;
                 args.version               = WUMS_REENT_CUR_API_VERSION;
-                args.restore_head_ptr      = &wums_backend_restore_head;
                 args.get_context_ptr       = &wums_backend_get_context;
-                args.set_sentinel_ptr      = &wums_backend_set_sentinel;
                 args.add_reent_context_ptr = &wums_backend_register_context;
 
                 // clang-format off
