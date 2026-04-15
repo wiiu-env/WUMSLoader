@@ -2,6 +2,7 @@
 
 #include "globals.h"
 #include "logger.h"
+#include "memory.h"
 
 #include <wums/reent_internal.h>
 
@@ -125,7 +126,7 @@ void ClearDanglingReentPtr() {
                 nodeToFree->cleanupFn(nodeToFree->reentPtr);
             }
             DEBUG_FUNCTION_LINE_VERBOSE("[%p] Free node %p (dangling)", OSGetCurrentThread(), nodeToFree);
-            MEMFreeToDefaultHeap(nodeToFree);
+            MemoryFree(nodeToFree);
         }
         sGlobalNodesCopy.clear();
     }
@@ -157,7 +158,7 @@ static void __wums_thread_cleanup(OSThread *thread, void *stack) {
             removeNodeFromListsSafe(curr);
 
             DEBUG_FUNCTION_LINE_VERBOSE("[%p] Free node %p", thread, curr);
-            MEMFreeToDefaultHeap(curr);
+            MemoryFree(curr);
         }
 
         curr = next;
@@ -206,7 +207,7 @@ bool wums_backend_register_context(const void *moduleId, void *reentPtr, void (*
         return false;
     }
 
-    auto *newNode = static_cast<__wums_reent_node *>(MEMAllocFromDefaultHeap(sizeof(__wums_reent_node)));
+    auto *newNode = static_cast<__wums_reent_node *>(MemoryAlloc(sizeof(__wums_reent_node)));
     if (!newNode) {
         return false;
     }
