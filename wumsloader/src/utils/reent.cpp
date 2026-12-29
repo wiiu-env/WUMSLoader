@@ -234,7 +234,9 @@ bool wums_backend_register_context(const void *moduleId, void *reentPtr, void (*
 
     {
         std::lock_guard lock(gMutexWrapperReent);
-        sGlobalNodes.push_back(newNode);
+        if (const uint32_t upid = OSGetUPID(); upid == 2 || upid == 15) {
+            sGlobalNodes.push_back(newNode);
+        }
         DEBUG_FUNCTION_LINE_VERBOSE("[%p] Registered reent ptr %p as node %p", OSGetCurrentThread(), reentPtr, newNode);
     }
 
